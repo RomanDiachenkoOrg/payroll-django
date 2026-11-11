@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ employee.full_name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  {% if user_role == "Admin" or user_role == "Manager" %}<li class="breadcrumb-item"><a href="{% url 'hr:employee_list' %}">Employees</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{{ employee.full_name }}</li>
+</ol></nav>
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ employee.full_name }} {% status_badge employee.status employee.get_status_display %}</h1>
+    <div class="text-muted">{{ employee.job_title }} &middot; {{ employee.department|default:"No department" }} &middot; {{ employee.employee_no }}</div>
+  </div>
+  {% if can_edit %}
+  <div class="d-flex gap-2">
+    <a href="{% url 'hr:employee_update' employee.pk %}" class="btn btn-outline-primary" id="edit-employee"><i class="bi bi-pencil"></i> Edit</a>
+    {% if employee.is_active %}
+      <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deactivateModal" id="deactivate-employee">Deactivate</button>
+    {% else %}
+      <form method="post" action="{% url 'hr:employee_reactivate' employee.pk %}">{% csrf_token %}
+        <button type="submit" class="btn btn-outline-success">Reactivate</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Profile</div>
+      <dl class="row card-body mb-0">
+        <dt class="col-sm-5">Email</dt><dd class="col-sm-7">{{ employee.email }}</dd>
+        <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ employee.phone|default:"-" }}</dd>
+        <dt class="col-sm-5">Hire date</dt><dd class="col-sm-7">{{ employee.hire_date|date:"M j, Y" }}</dd>
+        {% if employee.termination_date %}<dt class="col-sm-5">Left on</dt><dd class="col-sm-7">{{ employee.termination_date|date:"M j, Y" }}</dd>{% endif %}
+        <dt class="col-sm-5">Pay type</dt><dd class="col-sm-7">{{ employee.get_pay_type_display }}</dd>
+        <dt class="col-sm-5">Current pay</dt><dd class="col-sm-7">{{ employee.pay_rate_display }}</dd>
+        <dt class="col-sm-5">Pension scheme</dt><dd class="col-sm-7">{{ employee.pension_opt_in|yesno:"Opted in,Not enrolled" }}</dd>
+        <dt class="col-sm-5">Other deductions</dt>
+        <dd class="col-sm-7">
+          {% for d in deductions %}{{ d.deduction_type.name }}: {{ d.amount|usd }}<br>{% empty %}-{% endfor %}
+        </dd>
+      </dl>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        Salary history
+        {% if can_edit and employee.is_active %}<a href="{% url 'hr:salary_raise' employee.pk %}" class="btn btn-sm btn-primary" id="add-raise">Add raise</a>{% endif %}
+      </div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Effective</th><th>Amount</th><th>Reason</th></tr></thead>
+        <tbody>
+        {% for h in salary_history %}
+          <tr><td>{{ h.effective_date|date:"Y-m-d" }}</td><td>{{ h.amount_display }}</td><td>{{ h.reason }}</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="text-muted">No history.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Payslips</div>
+      <table class="table table-sm table-hover mb-0" id="payslip-table">
+        <thead><tr><th>Period</th><th>Status</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th></th></tr></thead>
+        <tbody>
+        {% for p in payslips %}
+          <tr>
+            <td>{{ p.pay_run.period_start|date:"F Y" }}</td>
+            <td>{% status_badge p.pay_run.status p.pay_run.get_status_display %}</td>
+            <td class="num">{{ p.gross|usd }}</td>
+            <td class="num">{{ p.total_deductions|usd }}</td>
+            <td class="num fw-semibold">{{ p.net|usd }}</td>
+            <td class="text-end"><a href="{{ p.get_absolute_url }}">View</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-muted">No payslips yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if can_edit and employee.is_active %}
+<div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="{% url 'hr:employee_deactivate' employee.pk %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title" id="deactivateLabel">Deactivate employee</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        Deactivate <strong>{{ employee.full_name }}</strong>? They will be excluded from future pay runs and their login will be disabled.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-danger" id="confirm-deactivate">Deactivate</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

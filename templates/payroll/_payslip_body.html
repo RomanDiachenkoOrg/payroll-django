@@ -1,0 +1,38 @@
+{% load ui %}
+<div class="payslip border rounded p-4">
+  <div class="d-flex justify-content-between mb-3">
+    <div>
+      <h2 class="h5 mb-0">{{ settings.company_name }}</h2>
+      <div class="text-muted small">Payslip &middot; {{ payslip.pay_run.period_start|date:"F Y" }}</div>
+    </div>
+    <div class="text-end small">
+      Pay date: {{ payslip.pay_run.pay_date|date:"M j, Y" }}<br>
+      Period: {{ payslip.pay_run.period_start|date:"M j" }} &ndash; {{ payslip.pay_run.period_end|date:"M j, Y" }}
+    </div>
+  </div>
+  <table class="table table-sm mb-3">
+    <tbody>
+      <tr><th class="w-50">Employee</th><td>{{ payslip.employee.full_name }} ({{ payslip.employee.employee_no }})</td></tr>
+      <tr><th>Department</th><td>{{ payslip.department_name }}</td></tr>
+      <tr><th>Pay type</th><td>{{ payslip.get_pay_type_display }}</td></tr>
+      {% if payslip.pay_type == "HOURLY" %}
+        <tr><th>Hourly rate</th><td>{{ payslip.hourly_rate|usd }}</td></tr>
+        <tr><th>Regular hours</th><td>{{ payslip.regular_hours }}</td></tr>
+        <tr><th>Overtime hours (1.5&times;)</th><td>{{ payslip.overtime_hours }}</td></tr>
+      {% else %}
+        <tr><th>Annual salary</th><td>{{ payslip.annual_salary|usd }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  <table class="table table-sm mb-0" id="payslip-breakdown">
+    <tbody>
+      <tr class="table-light"><th>Gross pay</th><td>{{ payslip.gross|usd }}</td></tr>
+      <tr><td>Income tax</td><td>&minus;{{ payslip.income_tax|usd }}</td></tr>
+      <tr><td>Social contribution</td><td>&minus;{{ payslip.social|usd }}</td></tr>
+      <tr><td>Pension</td><td>&minus;{{ payslip.pension|usd }}</td></tr>
+      <tr><td>Other deductions</td><td>&minus;{{ payslip.other_deductions|usd }}</td></tr>
+      <tr class="table-light"><th>Total deductions</th><td>&minus;{{ payslip.total_deductions|usd }}</td></tr>
+      <tr class="fs-5"><th>Net pay</th><td class="fw-bold" id="payslip-net">{{ payslip.net|usd }}</td></tr>
+    </tbody>
+  </table>
+</div>

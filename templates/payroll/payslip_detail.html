@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Payslip{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+  <h1 class="h3 mb-0">Payslip</h1>
+  <div class="d-flex gap-2">
+    <a href="?print=1" class="btn btn-outline-secondary" target="_blank" id="print-payslip"><i class="bi bi-printer"></i> Print view</a>
+    <a href="{% url 'payroll:payslip_csv' payslip.pk %}" class="btn btn-outline-secondary" id="export-csv"><i class="bi bi-filetype-csv"></i> CSV</a>
+    {% if user_role == "Admin" %}<a href="{{ payslip.pay_run.get_absolute_url }}" class="btn btn-link">Back to pay run</a>{% else %}<a href="{% url 'hr:my_profile' %}" class="btn btn-link">Back</a>{% endif %}
+  </div>
+</div>
+{% include "payroll/_payslip_body.html" %}
+{% endblock %}

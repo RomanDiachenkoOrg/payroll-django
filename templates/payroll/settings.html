@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Tax &amp; rates{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Tax brackets &amp; rates</h1>
+<form method="post" novalidate id="settings-form">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card"><div class="card-header">General</div><div class="card-body">
+        {% for field in settings_form %}{% include "includes/field.html" %}{% endfor %}
+      </div></div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card"><div class="card-header">Monthly income tax brackets</div>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger m-3">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
+        <table class="table mb-0" id="bracket-table">
+          <thead class="table-light"><tr><th>From (USD)</th><th>To (USD)</th><th>Rate</th><th>Delete</th></tr></thead>
+          <tbody>
+          {% for f in formset %}
+            <tr>
+              <td>{{ f.id }}<label class="visually-hidden" for="{{ f.lower.id_for_label }}">From</label>{{ f.lower|bs }}{% for e in f.lower.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+              <td><label class="visually-hidden" for="{{ f.upper.id_for_label }}">To</label>{{ f.upper|bs }}{% for e in f.upper.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+              <td><label class="visually-hidden" for="{{ f.rate.id_for_label }}">Rate</label>{{ f.rate|bs }}{% for e in f.rate.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+              <td class="text-center">{% if f.instance.pk %}<label class="visually-hidden" for="{{ f.DELETE.id_for_label }}">Delete</label>{{ f.DELETE }}{% endif %}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        <div class="card-footer small text-muted">Rate is a fraction (0.15 = 15%). Leave "To" empty on the top bracket.</div>
+      </div>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary mt-3" id="save-settings">Save settings</button>
+</form>
+{% endblock %}

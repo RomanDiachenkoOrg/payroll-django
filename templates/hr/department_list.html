@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Departments</h1>
+  {% if user_role == "Admin" %}<a href="{% url 'hr:department_create' %}" class="btn btn-primary" id="add-department">Add department</a>{% endif %}
+</div>
+<div class="card">
+  <table class="table table-hover align-middle mb-0" id="department-table">
+    <thead class="table-light"><tr><th>Name</th><th>Code</th><th>Description</th><th class="num">Active</th><th class="num">Total</th>{% if user_role == "Admin" %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for d in departments %}
+      <tr>
+        <td>{{ d.name }}</td>
+        <td><code>{{ d.code }}</code></td>
+        <td class="small text-muted">{{ d.description }}</td>
+        <td class="num">{{ d.active_count }}</td>
+        <td class="num">{{ d.total_count }}</td>
+        {% if user_role == "Admin" %}
+        <td class="text-end text-nowrap">
+          <a href="{% url 'hr:department_update' d.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <form method="post" action="{% url 'hr:department_delete' d.pk %}" class="d-inline"
+                data-confirm="Delete department {{ d.name }}? This cannot be undone.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete {{ d.name }}">Delete</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

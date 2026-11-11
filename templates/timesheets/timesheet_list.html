@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Timesheets{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Timesheets</h1>
+  {% if can_create %}<a href="{% url 'timesheets:create' %}" class="btn btn-primary" id="new-timesheet">New timesheet</a>{% endif %}
+</div>
+
+<form method="get" class="d-flex gap-2 align-items-end mb-3">
+  <div>
+    <label for="{{ filter_form.status.id_for_label }}" class="form-label small mb-1">Status</label>
+    {{ filter_form.status|bs }}
+  </div>
+  <button type="submit" class="btn btn-outline-primary">Filter</button>
+</form>
+
+<div class="card">
+  <table class="table table-hover align-middle mb-0" id="timesheet-table">
+    <thead class="table-light">
+      <tr><th>Employee</th><th>Week</th><th class="num">Hours</th><th class="num">Overtime</th><th>Status</th><th>Reviewed by</th></tr>
+    </thead>
+    <tbody>
+    {% for ts in timesheets %}
+      <tr>
+        <td>{{ ts.employee }}<div class="small text-muted">{{ ts.employee.department }}</div></td>
+        <td><a href="{{ ts.get_absolute_url }}">{{ ts.week_start|date:"M j" }} &ndash; {{ ts.week_end|date:"M j, Y" }}</a></td>
+        <td class="num">{{ ts.total_hours }}</td>
+        <td class="num">{{ ts.overtime_hours }}</td>
+        <td>{% status_badge ts.status ts.get_status_display %}</td>
+        <td class="small">{{ ts.reviewed_by|default:"" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-center text-muted py-4">No timesheets found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="mt-3">{% include "includes/pagination.html" %}</div>
+{% endblock %}

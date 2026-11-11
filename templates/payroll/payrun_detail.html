@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ pay_run }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'payroll:payrun_list' %}">Pay runs</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ pay_run.period_start|date:"F Y" }}</li>
+</ol></nav>
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-1">{{ pay_run }} {% status_badge pay_run.status pay_run.get_status_display %}</h1>
+    <div class="text-muted">{{ pay_run.period_start|date:"M j, Y" }} &ndash; {{ pay_run.period_end|date:"M j, Y" }} &middot; pay date {{ pay_run.pay_date|date:"M j, Y" }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if pay_run.can_calculate %}
+      <form method="post" action="{% url 'payroll:payrun_calculate' pay_run.pk %}">{% csrf_token %}
+        <button class="btn btn-outline-primary" id="calculate-payrun">{% if pay_run.status == "CALCULATED" %}Recalculate{% else %}Calculate{% endif %}</button>
+      </form>
+    {% endif %}
+    {% if pay_run.can_approve %}
+      <form method="post" action="{% url 'payroll:payrun_approve' pay_run.pk %}" data-confirm="Approve this pay run? Payslips become visible to employees.">{% csrf_token %}
+        <button class="btn btn-success" id="approve-payrun">Approve</button>
+      </form>
+    {% endif %}
+    {% if pay_run.can_mark_paid %}
+      <form method="post" action="{% url 'payroll:payrun_pay' pay_run.pk %}" data-confirm="Mark as paid? The pay run will be locked.">{% csrf_token %}
+        <button class="btn btn-primary" id="pay-payrun">Mark as paid</button>
+      </form>
+    {% endif %}
+    {% if pay_run.is_locked %}<span class="btn btn-light disabled"><i class="bi bi-lock-fill"></i> Locked</span>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Payslips</div><div class="fw-semibold">{{ payslips|length }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Gross</div><div class="fw-semibold">{{ totals.gross|usd }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Income tax</div><div class="fw-semibold">{{ totals.income_tax|usd }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Social</div><div class="fw-semibold">{{ totals.social|usd }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Pension</div><div class="fw-semibold">{{ totals.pension|usd }}</div></div></div>
+  <div class="col-6 col-md-2"><div class="card card-body py-2"><div class="small text-muted">Net</div><div class="fw-semibold">{{ totals.net|usd }}</div></div></div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+  <table class="table table-sm table-hover align-middle mb-0" id="payslip-lines">
+    <thead class="table-light">
+      <tr><th>Employee</th><th>Department</th><th>Type</th><th class="num">Hours (OT)</th><th class="num">Gross</th><th class="num">Tax</th><th class="num">Social</th><th class="num">Pension</th><th class="num">Other</th><th class="num">Net</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for p in payslips %}
+      <tr>
+        <td>{{ p.employee }}</td>
+        <td>{{ p.department_name }}</td>
+        <td class="small">{{ p.get_pay_type_display }}</td>
+        <td class="num">{% if p.pay_type == "HOURLY" %}{{ p.regular_hours }} ({{ p.overtime_hours }}){% else %}-{% endif %}</td>
+        <td class="num">{{ p.gross|usd }}</td>
+        <td class="num">{{ p.income_tax|usd }}</td>
+        <td class="num">{{ p.social|usd }}</td>
+        <td class="num">{{ p.pension|usd }}</td>
+        <td class="num">{{ p.other_deductions|usd }}</td>
+        <td class="num fw-semibold">{{ p.net|usd }}</td>
+        <td><a href="{{ p.get_absolute_url }}">View</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="11" class="text-center text-muted py-4">Not calculated yet. Click <em>Calculate</em> to generate payslips.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

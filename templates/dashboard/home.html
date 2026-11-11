@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Dashboard</h1>
+
+{% if role == "Admin" or role == "Manager" %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="text-muted small">{% if role == "Manager" %}Department headcount{% else %}Active headcount{% endif %}</div>
+      <div class="fs-3 fw-semibold" id="stat-headcount">{{ headcount }}</div>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="text-muted small">Last payroll (gross)</div>
+      <div class="fs-3 fw-semibold" id="stat-last-payroll">{% if last_paid_totals %}{{ last_paid_totals.gross|usd }}{% else %}-{% endif %}</div>
+      {% if last_paid_run %}<div class="small text-muted">{{ last_paid_run.period_start|date:"F Y" }} &middot; net {{ last_paid_totals.net|usd }}</div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="text-muted small">Pending timesheets</div>
+      <div class="fs-3 fw-semibold" id="stat-pending">{{ pending_timesheets }}</div>
+      <a href="{% url 'timesheets:list' %}?status=SUBMITTED" class="small">Review</a>
+    </div></div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="text-muted small">Next pay date</div>
+      <div class="fs-3 fw-semibold" id="stat-next-pay">{{ next_pay_date|date:"M j, Y" }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% if role == "Admin" %}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Gross payroll by pay run</div>
+      <div class="card-body"><canvas id="payrollChart" height="140" aria-label="Gross payroll per pay run" role="img"></canvas></div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Headcount by department</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Department</th><th class="text-end">Active</th></tr></thead>
+        <tbody>
+        {% for d in departments %}
+          <tr><td>{{ d.name }}</td><td class="text-end">{{ d.active }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-{% if role == 'Admin' %}12{% else %}7{% endif %}">
+    <div class="card">
+      <div class="card-header">Awaiting approval</div>
+      <ul class="list-group list-group-flush">
+        {% for ts in recent_timesheets %}
+          <li class="list-group-item d-flex justify-content-between">
+            <a href="{{ ts.get_absolute_url }}">{{ ts.employee }} &ndash; week of {{ ts.week_start|date:"M j" }}</a>
+            <span>{% status_badge ts.status ts.get_status_display %}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted">Nothing to review.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Latest payslip</div>
+      {% if latest_payslip %}
+        <div class="fs-3 fw-semibold">{{ latest_payslip.net|usd }}</div>
+        <div class="small text-muted">net for {{ latest_payslip.pay_run.period_start|date:"F Y" }}</div>
+        <a href="{{ latest_payslip.get_absolute_url }}" class="small">View payslip</a>
+      {% else %}
+        <div class="text-muted">No payslips yet.</div>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Next pay date</div>
+      <div class="fs-3 fw-semibold">{{ next_pay_date|date:"M j, Y" }}</div>
+    </div></div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">Timesheets awaiting approval</div>
+      <div class="fs-3 fw-semibold">{{ pending_timesheets }}</div>
+      <a href="{% url 'timesheets:create' %}" class="small">New timesheet</a>
+    </div></div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">My recent timesheets</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Week</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for ts in my_timesheets %}
+          <tr><td><a href="{{ ts.get_absolute_url }}">{{ ts.week_start|date:"M j, Y" }}</a></td><td>{% status_badge ts.status ts.get_status_display %}</td></tr>
+        {% empty %}
+          <tr><td colspan="2" class="text-muted">No timesheets yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if role == "Admin" %}
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_values|json_script:"chart-values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  renderBarChart("payrollChart", "chart-labels", "chart-values", "Gross (USD)");
+</script>
+{% endif %}
+{% endblock %}

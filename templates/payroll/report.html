@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Payroll cost report{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Payroll cost by department</h1>
+<form method="get" class="card card-body mb-3" novalidate>
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">{% include "includes/field.html" with field=form.date_from wrapper_class="mb-0" %}</div>
+    <div class="col-md-3">{% include "includes/field.html" with field=form.date_to wrapper_class="mb-0" %}</div>
+    <div class="col-md-6 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Run report</button>
+      <a href="{% url 'payroll:report_csv' %}?{{ querystring }}" class="btn btn-outline-secondary" id="export-report"><i class="bi bi-download"></i> Export CSV</a>
+    </div>
+  </div>
+</form>
+<p class="text-muted small">Approved and paid pay runs starting between {{ date_from|date:"M j, Y" }} and {{ date_to|date:"M j, Y" }}.</p>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="table-responsive">
+      <table class="table table-sm mb-0" id="report-table">
+        <thead class="table-light"><tr><th>Department</th><th class="num">Employees</th><th class="num">Gross</th><th class="num">Tax</th><th class="num">Social</th><th class="num">Pension</th><th class="num">Other</th><th class="num">Net</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.department_name|default:"Unassigned" }}</td>
+            <td class="num">{{ r.employees }}</td>
+            <td class="num">{{ r.gross|usd }}</td>
+            <td class="num">{{ r.income_tax|usd }}</td>
+            <td class="num">{{ r.social|usd }}</td>
+            <td class="num">{{ r.pension|usd }}</td>
+            <td class="num">{{ r.other|usd }}</td>
+            <td class="num">{{ r.net|usd }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No approved payroll in this range.</td></tr>
+        {% endfor %}
+        </tbody>
+        {% if rows %}
+        <tfoot class="fw-semibold">
+          <tr><td>Total</td><td></td><td class="num">{{ totals.gross|usd }}</td><td class="num">{{ totals.income_tax|usd }}</td><td class="num">{{ totals.social|usd }}</td><td class="num">{{ totals.pension|usd }}</td><td class="num">{{ totals.other|usd }}</td><td class="num">{{ totals.net|usd }}</td></tr>
+        </tfoot>
+        {% endif %}
+      </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-header">Gross by department</div>
+      <div class="card-body"><canvas id="reportChart" height="220" role="img" aria-label="Gross payroll by department"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_values|json_script:"chart-values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>renderBarChart("reportChart", "chart-labels", "chart-values", "Gross (USD)");</script>
+{% endblock %}

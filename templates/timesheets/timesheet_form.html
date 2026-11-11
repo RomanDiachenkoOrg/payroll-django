@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if object %}Edit timesheet{% else %}New timesheet{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'timesheets:list' %}">Timesheets</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{% if object %}Edit{% else %}New{% endif %}</li>
+</ol></nav>
+<h1 class="h3 mb-3">{% if object %}Edit timesheet{% else %}New timesheet{% endif %}</h1>
+
+<form method="post" class="card card-body" style="max-width: 48rem" novalidate id="timesheet-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  {% if form.employee.is_hidden %}{{ form.employee }}{% else %}{% include "includes/field.html" with field=form.employee %}{% endif %}
+  {% include "includes/field.html" with field=form.week_start %}
+
+  <fieldset class="mb-3">
+    <legend class="fs-6">Hours per day (0&ndash;24)</legend>
+    <div class="row row-cols-2 row-cols-md-4 row-cols-lg-7 g-2 timesheet-grid">
+      {% for field in form.day_fields %}
+        <div class="col">
+          <label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field|bs }}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="form-text">Total: <span id="timesheet-total">0.00 h</span>. Hours above 40 in a week are paid as overtime (1.5&times;).</div>
+  </fieldset>
+
+  {% include "includes/field.html" with field=form.notes %}
+  <div class="d-flex gap-2">
+    <button type="submit" name="save" class="btn btn-outline-primary" id="save-draft">Save draft</button>
+    <button type="submit" name="submit" class="btn btn-primary" id="save-submit">Save &amp; submit</button>
+    <a href="{% url 'timesheets:list' %}" class="btn btn-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}

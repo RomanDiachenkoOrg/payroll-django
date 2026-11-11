@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit {{ object.full_name }}{% else %}New employee{% endif %}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'hr:employee_list' %}">Employees</a></li>
+  {% if object %}<li class="breadcrumb-item"><a href="{{ object.get_absolute_url }}">{{ object.full_name }}</a></li>{% endif %}
+  <li class="breadcrumb-item active" aria-current="page">{% if object %}Edit{% else %}New{% endif %}</li>
+</ol></nav>
+<h1 class="h3 mb-3">{% if object %}Edit employee{% else %}New employee{% endif %}</h1>
+
+<form method="post" class="card card-body" novalidate id="employee-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row">
+    <div class="col-md-6">{% include "includes/field.html" with field=form.first_name %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.last_name %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.email %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.phone %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.department %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.job_title %}</div>
+    {% if form.pay_type %}
+      <div class="col-md-4">{% include "includes/field.html" with field=form.pay_type %}</div>
+      <div class="col-md-4">{% include "includes/field.html" with field=form.annual_salary %}</div>
+      <div class="col-md-4">{% include "includes/field.html" with field=form.hourly_rate %}</div>
+    {% else %}
+      <div class="col-12 mb-3 text-muted small">Pay: {{ object.pay_rate_display }} &ndash; use <a href="{% url 'hr:salary_raise' object.pk %}">Add raise</a> to change it.</div>
+    {% endif %}
+    <div class="col-md-6">{% include "includes/field.html" with field=form.hire_date %}</div>
+    <div class="col-md-6 pt-md-4">{% include "includes/field.html" with field=form.pension_opt_in %}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary" id="save-employee">Save</button>
+    <a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'hr:employee_list' %}{% endif %}" class="btn btn-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}

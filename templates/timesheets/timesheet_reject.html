@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Reject timesheet{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Reject timesheet</h1>
+<p>{{ timesheet.employee }} &ndash; week of {{ timesheet.week_start|date:"M j, Y" }} ({{ timesheet.total_hours }} h)</p>
+<form method="post" class="card card-body" style="max-width: 36rem" novalidate>
+  {% csrf_token %}
+  {% include "includes/field.html" with field=form.reason %}
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger">Reject</button>
+    <a href="{{ timesheet.get_absolute_url }}" class="btn btn-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}

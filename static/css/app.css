@@ -1,0 +1,43 @@
+body {
+  min-height: 100vh;
+}
+
+.stat-card {
+  border-left: 4px solid var(--bs-primary);
+}
+
+.table td.num,
+.table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.timesheet-grid input {
+  max-width: 6rem;
+}
+
+.payslip {
+  max-width: 760px;
+  background: #fff;
+}
+
+.payslip .table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .navbar,
+  .btn,
+  footer,
+  .alert {
+    display: none !important;
+  }
+  .payslip {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

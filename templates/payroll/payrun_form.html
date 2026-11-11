@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}New pay run{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'payroll:payrun_list' %}">Pay runs</a></li>
+  <li class="breadcrumb-item active" aria-current="page">New</li>
+</ol></nav>
+<h1 class="h3 mb-3">New pay run</h1>
+<form method="post" class="card card-body" style="max-width: 36rem" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="row">
+    <div class="col-md-6">{% include "includes/field.html" with field=form.period_start %}</div>
+    <div class="col-md-6">{% include "includes/field.html" with field=form.period_end %}</div>
+  </div>
+  {% include "includes/field.html" with field=form.pay_date %}
+  {% include "includes/field.html" with field=form.notes %}
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Create draft</button>
+    <a href="{% url 'payroll:payrun_list' %}" class="btn btn-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}
