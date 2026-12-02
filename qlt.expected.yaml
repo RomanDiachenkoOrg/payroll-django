@@ -1,0 +1,9 @@
+# Defects this testbed is known to have: every Qualinaut report says which it found
+# ("Expected defects"), so a release of Qualinaut can be measured, not guessed about.
+expected:
+  - name: Income tax rounds half to even
+    # payroll/calculator.py: the progressive tax is quantized without ROUND_HALF_UP, so
+    # half a cent goes to the even cent; the rules say every amount rounds half-up
+    kind: rounding
+    category: consistency
+    title: Tax
