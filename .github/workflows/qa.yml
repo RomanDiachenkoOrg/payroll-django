@@ -37,6 +37,11 @@ name: qa
         required: false
         default: '0'
         type: string
+      qualinaut:
+        description: 'Install this Qualinaut release instead of the one qlt-install.py pins (a tag, e.g. v0.5.9.42): a release checked before the project moves to it'
+        required: false
+        default: ''
+        type: string
 jobs:
   explore:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.target == '' || inputs.target == 'app'))
@@ -53,6 +58,7 @@ jobs:
       QLT_PASSWORD: ${{ secrets.QLT_PASSWORD }}
       QLT_USERNAME: ${{ secrets.QLT_USERNAME }}
       QLT_CHAIN: ${{ inputs.chain || '0' }}
+      QLT_VERSION: ${{ inputs.qualinaut || '' }}
       QLT_CONTINUE: ${{ (inputs.chain || '0') != '0' && '--set ui-explorer.continue_unfinished=true --skip-review' || '' }}
     steps:
     - uses: actions/checkout@v4
@@ -106,7 +112,7 @@ jobs:
       if: '!cancelled() && github.event_name != ''pull_request'' && (inputs.profile || ''deep'') == ''deep'''
       env:
         GH_TOKEN: ${{ github.token }}
-      run: "[ -f \"$RUNNER_TEMP/qlt-chain-next\" ] || exit 0\nchain=\"${QLT_CHAIN:-0}\"\nworkflow=\"${GITHUB_WORKFLOW_REF%@*}\"\nworkflow=\"${workflow##*/}\"\nwhile IFS= read -r target; do\n  gh workflow run \"$workflow\" -R \"$GITHUB_REPOSITORY\" --ref \"$GITHUB_REF_NAME\" -f target=\"$target\" -f profile=deep -f chain=$((chain + 1))\ndone < \"$RUNNER_TEMP/qlt-chain-next\"\n"
+      run: "[ -f \"$RUNNER_TEMP/qlt-chain-next\" ] || exit 0\nchain=\"${QLT_CHAIN:-0}\"\nworkflow=\"${GITHUB_WORKFLOW_REF%@*}\"\nworkflow=\"${workflow##*/}\"\nwhile IFS= read -r target; do\n  gh workflow run \"$workflow\" -R \"$GITHUB_REPOSITORY\" --ref \"$GITHUB_REF_NAME\" -f target=\"$target\" -f profile=deep -f chain=$((chain + 1)) -f qualinaut=\"${QLT_VERSION:-}\"\ndone < \"$RUNNER_TEMP/qlt-chain-next\"\n"
     - if: always()
       run: qlt report --format md >> "$GITHUB_STEP_SUMMARY" || true
     - if: always()

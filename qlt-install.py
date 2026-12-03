@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 
 REPO = "RomanDiachenko/qualinaut"
-TAG = "v0.5.9.41"
+# QLT_VERSION (a release to check, e.g. v0.5.9.42) installs that one instead
+TAG = "v" + (os.environ.get("QLT_VERSION") or "0.5.9.41").strip().lstrip("v")
 API = "https://api.github.com/repos/" + REPO
 
 
