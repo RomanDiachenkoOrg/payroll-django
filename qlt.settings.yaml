@@ -37,6 +37,10 @@ limits:
 review:
   # Decide in a Slack channel, with reactions (none: locally)
   # slack: null
+  slack:
+    token: ${SLACK_BOT_TOKEN}
+    channel: "human-review-{project}"
+    deciders: [U0CM16DT2GG]
   # A run while findings (medium and above, of the categories not left out) of the latest
   # run wait for a decision: block = it does not start (exit code 3; `qlt run --skip-review`
   # once), warn = it starts with a warning, off = no check; one of: block | warn | off
