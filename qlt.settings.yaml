@@ -250,6 +250,8 @@ ui-code-mapper:
 
 # --- ui-explorer: Explore running apps in their sandboxes and map every reachable UI state
 ui-explorer:
+  # Paths not explored (regexes): Django's admin site is not the app
+  skip_paths: ["^/admin/"]
   # Feature flags to explore turned on, one extra pass each (names as ui-code-mapper reports
   # them), e.g. {VITE_FEATURE_EXPORT: {how: env}}; what only that pass finds is marked as
   # needing the flag
